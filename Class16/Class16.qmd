@@ -1,0 +1,236 @@
+---
+title: "Class 16: Analyzing Sequences data in the cloud"
+author: "Erin Khachaturian (200093651)"
+format: pdf
+editor: visual
+toc: TRUE
+---
+
+
+## Background
+
+In this class we will learn how to analyze seqencing data in teh cloud using AWS (Amazon Web Services)
+
+To start a new session we visit https://awsed.ucsd.edu/ and fillowed the instructions from class15 (our last lab).
+
+> Q1. Can I build and connect to a AWS instance?
+
+The connection instructions from the AWS webpage:
+```
+chmod 400 "bimm143_erink2.pem"
+ssh -i "bimm143_erink2.pem" ubuntu@ec2-54-212-20-46.us-west-2.compute.amazonaws.com
+```
+
+```bash
+KEY=~/Downloads/bimm143_erink2.pem
+SERVER=ubuntu@ec2-54-212-20-46.us-west-2.compute.amazonaws.com
+
+echo $KEY $SERVER
+```
+
+
+ssh -i $KEY $SERVER
+
+First move or `cd` to where my keyfile is
+`cd ~/Downloads`
+Check this `cd` worked with `pwd`:
+`pwd`
+
+
+Then run the `ssh` connection command:
+`ssh -i "bimm143_erink2.pem" ubuntu@ec2-54-212-20-46.us-west-2.compute.amazonaws.com`
+
+
+> Q2. Can we transfer a file from our new AWS computer back to my laptop?
+
+In a new terminal on my laptop, I will:
+First move or `cd` to where my keyfile is
+`cd ~/Downloads`
+
+Check this `cd` worked with `pwd`:
+`pwd`
+
+
+Then run the `scp` connection command:
+`scp -i $KEY $SERVER:remote_file local_file`
+
+`scp -i "bimm143_erink2.pem" ubuntu@ec2-54-212-20-46.us-west-2.compute.amazonaws.com:test.md .`
+
+
+> Q3. Can I transfer a local file to my remote AWS instance?
+
+Go to where the file is `cd ~/Downloads`
+Then check the file is there with `ls`
+Now I can `scp` to the remote machine:
+
+scp -i $KEY local.md $SERVER:.
+`scp -i "bimm143_erink2.pem" local.md ubuntu@ec2-54-212-20-46.us-west-2.compute.amazonaws.com:.`
+
+> Q4. Can I transfer a local file to my remote AWS instance and name it torture.md?
+
+`scp -i "bimm143_erink2.pem" local.md ubuntu@ec2-54-212-20-46.us-west-2.compute.amazonaws.com:torture.md`
+
+---
+
+## !! Remember to STOP your AWS instance
+- On < https://awsed.ucsd.edu/
+- Find your running instance
+- Click *Instance State* > *Stop*
+
+---
+
+## GitHub CoPilot Play
+
+```{r}
+# Make a vector x with 1:5
+x<- 1:5
+
+# Add 10 to x
+x + 10
+
+```
+
+
+Plot x
+
+```{r}
+plot(x)
+```
+
+```{r}
+# q: what is definition of variance?
+# A: Variance is the average of the squared differences from the mean.
+```
+
+q: what is definition of variance?
+variance is a measure of how much the values in a dataset differ from the mean of that dataset. It is calculated by taking the average of the squared differences between each value and the mean. A higher variance indicates that the data points are more spread out from the mean, while a lower variance indicates that they are closer to the mean.
+
+
+## Practice: Calculate GC content with CoPilot.
+
+> Q. Write an R function called `gc_content()` with the help of GitHub Copilot.
+
+First make a test nucleotide sequence where I know what the answer should be?
+
+```{r}
+s1 <- "ATGC"
+```
+
+Now we can calculate the GC content of this sequence. The GC content is the percentage of nucleotides in a DNA sequence that are either guanine (G) or cytosine (C).
+
+```{r}
+gc_content <- function(seq) {
+  # Convert the sequence to uppercase to ensure consistency
+  seq <- toupper(seq)
+  # Count the number of G and C nucleotides
+  gc_count <- sum(strsplit(seq, "")[[1]] %in% c("G
+", "C"))
+  # Calculate the GC content as a percentage
+  gc_percentage <- (gc_count / nchar(seq)) * 100
+  return(gc_percentage)
+}  
+```
+
+Test our function with the test sequence:
+
+```{r}
+gc_content(s1)
+```
+
+Test on a longer sequence `s2` that is 30 characters long and has a known GC content of 50%:
+
+```{r}
+s2 <- "ATGCGCG"
+nchar(s2)
+```
+```{r}
+gc_content(s2)
+```
+
+
+```{r}
+library(tximport)
+```
+
+
+```{r}
+library(rhdf5)
+```
+
+## Downstream Analysis
+
+```{r}
+library(tximport)
+
+# setup the folder and file-names to read
+folders <- dir(pattern="SRR21568*")
+samples <- sub("_quant", "", folders)
+files <- file.path( folders, "abundance.h5" )
+names(files) <- samples
+
+txi.kallisto <- tximport(files, type = "kallisto", txOut = TRUE)
+```
+
+```{r}
+head(txi.kallisto$counts)
+
+```
+```{r}
+colSums(txi.kallisto$counts)
+```
+
+```{r}
+sum(rowSums(txi.kallisto$counts)>0)
+```
+
+```{r}
+to.keep <- rowSums(txi.kallisto$counts) > 0
+kset.nonzero <- txi.kallisto$counts[to.keep,]
+```
+
+```{r}
+keep2 <- apply(kset.nonzero,1,sd)>0
+x <- kset.nonzero[keep2,]
+```
+
+
+## Principal Component Analysis
+
+```{r}
+pca <- prcomp(t(x), scale=TRUE)
+summary(pca)
+
+```
+## PCA Visualization Graphs
+
+```{r}
+library (ggplot2)
+
+pca_data <- as.data.frame(pca$x)
+pca_data$condition <- c("Control", "Control", "Treatment", "Treatment")
+```
+
+```{r}
+ggplot(pca_data, aes(x=PC1, y=PC2, color=condition)) +
+  geom_point(size=4) +
+  theme_bw() +
+  labs(title="PC1 vs PC2")
+```
+
+```{r}
+ggplot(pca_data, aes(x=PC1, y=PC3, color=condition)) +
+  geom_point(size=4) +
+  theme_bw() +
+  labs(title="PC1 vs PC3")
+```
+
+```{r}
+ggplot(pca_data, aes(x=PC2, y=PC3, color=condition)) +
+  geom_point(size=4) +
+  theme_bw() +
+  labs(title="PC2 vs PC3")
+```
+
+## Conclusion
+
+We can see that PC1 can separate the control from the treatment sample. Our PC2 illustrates the variation between the two control samples, and PC3 represents the variation between the two treatment samples. Overall, we can see that the control and treatment samples are separated in the PCA plot, indicating that there are differences in gene expression between the two conditions of the control and treatment samples. 
