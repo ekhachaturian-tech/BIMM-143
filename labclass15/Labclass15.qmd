@@ -1,0 +1,126 @@
+---
+title: "Lab Class 15"
+author: "Erin Khachaturian (200093651)"
+format: pdf
+editor: visual
+---
+
+Nano is a simple text editor
+Some key UNIX commands include
+
+- pwd: Print Working Dir (where are we)
+- cd: Change Directory (move around)
+- ls:List files in current Dir
+- mkdir: Make a new Dir (new folder)
+- less: Pager to display/read txt files (q to exit)
+- rm: ReMove, i.e. delete BE CAREFULL!!!
+
+> Q. Can you list out all PDF files in your Downloads?
+
+ls ~/Downloads/*.pdf
+
+> Q. Can I create a new directory in my ~/Downloads dir called pdfs
+
+mkdir ~/Downloads/pdfs
+
+> Q. Can I move all my Downloads pdf files to my new pdfs dir
+	(i.e. tidy up all my PDF files...)
+	
+	mv ~/Downloads/*.pdf ~/Downloads/pdfs/
+
+Change the permissions on our AWS keyfile:
+
+chmod 400 "~/Downloads/bimm143_erink.pem"
+
+KEY = "/Users/erinkhachaturian/Downloads/bimm143_erink.pem"
+SERVER = "ubuntu@ec2-35-90-147-254.us-west-2.compute.amazonaws.com"
+
+# Connect to remote machine
+ssh -i $KEY $SERVER
+
+> Q1. What does the star character accomplish in gunzip *.faa.gz command here? Ask Barry, or your class neighbor, if you are not sure!
+
+The star character is a Wild Card, matches anything, any characters, that allows `gunzip` to decompress all files in the current directory that end with `.faa.gz`.
+
+> Q2. How many sequences are in this mouse.1.protein.faa file? Hint: Try using grep to figure this out…
+
+57055 sequences are in this mouse.1.protein.faa file. 
+
+> Q3. What happens if you run the above `head` command without the `> mm-first.fa` part?
+
+If you run that `head` command without the `> mm-first.fa` part, the first 11 lines are displayed, insteaad of being saved into one file.
+
+> Q4. What happens if you were to use two ‘>’ symbols (i.e. `>> mm-first.fa`)?
+
+If you were to use two ‘>’ symbols (i.e. >> mm-first.fa), the output would be appended to the existing file instead of overwriting it.
+
+> Q5. How would you determine how many sequences are in the `mm-second.fa file`?
+
+I would determine how many sequences are in the `mm-second.fa file` by using `grep -c "^>" mm-second.fa` to count the number of sequences in the file by counting the FASTA header line that all start with >. After I did this, it showed me that the file contains 95 sequences.
+
+> Q6. From reading your results into R how many alignments did we generate statistics for in total? 
+
+In total we generated statistics for 52,447 alignments, from reading our results into R. 
+
+```{r}
+res <- read.delim( "mm-second.x.zebrafish.tsv" , header=FALSE)
+
+# Set the colnames
+colnames(res) <- c("qseqid", "sseqid", "pident",
+                   "length", "mismatch", "gapopen",
+                   "qstart", "qend", "sstart",
+                   "send", "evalue", "bitscore")
+
+nrow(res)
+```
+
+> Q7. Using the **ggplot2** package make a histogram of the `bitscore` values. What do you notice here? Recall that larger bitscores are better. What are the 6 number summary statistics of these `bitscore` values?
+
+I noticed here that the distribution of `bitscore` values is skewed to the right, with more low scores and less high scores. Higher bitscores represent better alignmnets. The 6 number summary statistics of these `bitscore` values below are Minimum = 26.2, 1st Quartile = 184.0, Median = 225.0, Mean = 223.3, 3rd Quartile = 266.0, and Maximum = 897.0. 
+
+```{r}
+library(ggplot2)
+
+ggplot(res, aes(x = bitscore)) +
+  geom_histogram(bins = 30, fill = "steelblue", color = "black")
+
+summary(res$bitscore)
+```
+
+> Q8. From a new plot determine if there is a straightforward relationship between percent identity (`pident`) and bitscore (`bitscore`) for the alignments we generated (i.e. a plot of `pident` vs `bitscore`)?
+
+No, there is not a straightforward relationship. Bitscores are only somewhat related to `pident`. They take account both percent identiy, but also the length of the alignment. 
+
+```{r}
+ggplot(res, aes(x = pident, y = bitscore)) +
+  geom_point(alpha = 0.3) +
+  labs(x = "Percent Identity", y = "Bitscore")
+```
+
+> Q9. Finally, generate the following plot with associated trend line? Hint: The “alignment length” is in the length column. You could also estimate it from qend - qstart; why are these two not quite the same?
+
+These two are not quite the same because the length column includes gaps in the alignment, but the `quend - wstart` does not. Additionally, the start and end positions are inclusive. Below, the graph shows a strong poositive relationship between `bitscore` and percent identity multiplied by alignment length. 
+
+```{r}
+ggplot(res, aes(x = pident * length, y = bitscore)) +
+  geom_point(alpha = 0.3, color = "black") +
+  geom_smooth(method = "lm", se = FALSE, color = "red") +
+  labs(x = "Percent Identity * Alignment Length",
+       y = "Bit Score")
+```
+
+> Q10. Can you generate a similar plot with `-log(evalue)` on the y-axis? Why do we typically work with -log values in this case? Note that an E-value of exactly 0 gives Inf here, so those points will be dropped from your plot.
+
+We typically work with -log values in this case because E-values can be very small to work with. This transformation makes it easier to compare values and visualize, with greater values representing more significant alignments we can use to analyze.
+
+```{r}
+ggplot(res, aes(x = pident * length, y = -log(evalue))) +
+  geom_point(alpha = 0.3, color = "black") +
+  geom_smooth(method = "lm", se = FALSE, color = "red") +
+  labs(x = "Percent Identity * Alignment Length",
+       y = "-log(E-value)")
+```
+
+
+
+
