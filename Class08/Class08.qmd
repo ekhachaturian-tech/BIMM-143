@@ -1,0 +1,219 @@
+---
+title: "Class08: Mini-Project"
+author: "Erin Khachaturian (200093651)"
+format: pdf
+editor: visual
+toc: TRUE
+---
+
+## Background
+
+The goal of this mini-progject is for you to explore a complete analysis using the machine learning techniques covered in class
+
+Today we will analyze a biopsy data-set from a fine needle aspiration (FNA) of breast mass.
+
+## Data Import
+
+The data is made available as a CSV file for download. We can read this with the `read.csv()` function:
+
+```{r}
+wisc.df <-read.csv("WisconsinCancer.csv", row.names=1)
+```
+
+Save the expert "diagnosis" for use later when we have our results from PCA etc. and remove this first diagnosis column from the data we actually use for our analysis `wisc.data()`. 
+
+```{r}
+diagnosis<- wisc.df$diagnosis
+wisc.data<- wisc.df[, -1]
+head(wisc.data, 3)
+```
+
+## Explanatory Analysis
+
+> Q1. How many observations are in this dataset?
+
+There are 569 observations in this dataset.
+
+```{r}
+nrow(wisc.data)
+```
+
+
+> Q2. How many of the observations have a malignant diagnosis?
+
+212 obeservations have a malignant diagnosis. 
+
+```{r}
+sum(wisc.df$diagnosis == "M")
+```
+
+```{r}
+table(wisc.df$diagnosis)
+```
+
+
+> Q3. How many variables/features in the data are suffixed with _mean?
+
+There are 10 variables/features with _mean. 
+
+```{r}
+colnames(wisc.data)
+```
+
+
+## Principal Component Analysis
+
+Before we do any analysis like PCA we most likely want to "scale" our data so certain columns with large ranges of values do not dominate just because of their untis i.e. we set `scale=TRUE`
+
+```{r}
+wisc.pr<- prcomp(wisc.data, scale=TRUE)
+```
+
+Summary of results  - i.e. how well are our PCs doing in terms of the variance they capture?
+
+```{r}
+summary(wisc.pr)
+```
+
+> Q4. From your results, what proportion of the original variance is captured by the first principal component (PC1)?
+
+0.4427
+
+> Q5. How many principal components (PCs) are required to describe at least 70% of the original variance in the data?
+
+3 PCs are required to describe at least 70% of original variance. 
+
+> Q6. How many principal components (PCs) are required to describe at least 90% of the original variance in the data?
+
+7 PCs are required to describe at least 90% of original variance. 
+
+
+```{r}
+library(ggplot2)
+
+ggplot(wisc.pr$x) +
+  aes(PC1, PC2, col=as.factor(diagnosis)) + 
+  geom_point()
+
+```
+```{r}
+as.factor(diagnosis)
+```
+
+
+
+> Q7. What stands out to you about this plot? Is it easy or difficult to understand? Why?
+
+It is a huge mess and you can't really differentiate anything from this plot, as everything is just combined into each other, making it so packed and messy. It is very difficult to understand because it just looks like a big mess that is wrapped into each other. All the values are overlapping one another, and you cannot determine significant information from the biplot on the lab sheet. 
+
+> Q8. Generate a similar plot for principal components 1 and 3. What do you notice about these plots?
+
+```{r}
+ggplot(wisc.pr$x) +
+  aes(PC1, PC3, col=as.factor(diagnosis)) + 
+  geom_point()
+```
+
+```{r}
+pr.var<- wisc.pr$sdev^2
+head(pr.var)
+```
+
+
+> Q9. For the first principal component, what is the component of the loading vector (i.e. `wisc.pr$rotation[,1]`) for the feature `concave.points_mean`? This tells us how much this original feature contributes to the first PC. Are there any features with larger contributions than this one?
+
+```{r}
+wisc.pr$rotation["concave.points_mean", 1]
+```
+
+```{r}
+sort(abs(wisc.pr$rotation[,1]), decreasing=TRUE)
+```
+The loading of `concave.points_mean` on PC1 is about -0.261. This tells us that it contributes strongly to PC1. Yes, there are a few features with slightly larger contributions to PC1
+
+
+
+## Hierarchial Clustering
+
+Hierarchial Clustering on the original data is 
+
+```{r}
+wisc.hclust<- hclust(dist(scale(wisc.data)))
+plot(wisc.hclust)
+```
+But we can use our new "better" PC axis/variables, rather than the original variable to do clustering. In other words, use the PCA results as input of Hierarchial Clustering:
+
+
+```{r}
+# Use first 4 PCs
+d<- dist(wisc.pr$x[,1:4])
+wisc.pr.hclust<- hclust(d, method="ward.D2")
+plot(wisc.pr.hclust, labels=FALSE)
+```
+
+
+> Q10. Using the plot() and abline() functions, what is the height at which the clustering model has 4 clusters?
+
+The height at which the clustering model has 4 clusters is approximately h=19.
+
+```{r}
+plot(wisc.hclust)
+abline(h=19, col="red", lty=2)
+```
+
+
+
+> Q.12 Which method gives your favorite results for the same `data.dist` dataset? Explain your reasoning.
+
+`ward.D2` method gives my favorite results because it makes more clear and organized clusters by minimizing the variance within each cluster. This makes the groups more compact and easier to differentiate and distinguish by just looking at it. It is also well-separated, instead of clustered all into each other, which makes the analysis more efficient. 
+
+
+## Combining Methods
+
+```{r}
+grps<- cutree(wisc.pr.hclust, k=2)
+table(grps)
+```
+
+
+> Q.13 How well does the newly created `hclust` model with two clusters separate out the two “M” and “B” diagnoses?
+
+```{r}
+table(diagnosis)
+```
+
+> Q14. How well do the hierarchical clustering models you created in the previous sections (i.e. without first doing PCA) do in terms of separating the diagnoses? Again, use the table() function to compare the output of each model (wisc.hclust.clusters and wisc.pr.hclust.clusters) with the vector containing the actual diagnoses.
+
+Cross-table to show how many B and M reside in each of my two clusters:
+
+```{r}
+table(diagnosis, grps)
+```
+FP: 6
+TP: 165
+TN: 351
+FN: 47
+
+
+Sensitivity: TP/(TP+FN)
+Specificity: TN/(TN+FP)
+
+
+
+## Prediction
+
+Here we read new FNA from UM
+
+```{r}
+new<- read.csv("new_samples.csv")
+npc<- predict(wisc.pr, newdata=new)
+npc
+```
+```{r}
+plot(wisc.pr$x[,1:2], col=grps)
+points(npc[,1], npc[,2], col="blue", pch=16, cex=3)
+text(npc[,1], npc[,2], c(1,2), col="white")
+```
+> Q16. Which of these new patients should we prioritize for follow up based on your results?
+
+We should prioritize patient 2 for follow up based on our results. 

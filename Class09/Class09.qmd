@@ -1,0 +1,167 @@
+---
+title: "Class 09: Structural Bioinformatics (pt1)."
+author: "Erin Khachaturian (200093651)"
+format: html
+editor: visual
+toc: TRUE
+---
+
+## Background
+
+The [PDB database](https://www.rcsb.org/) is the main repository of biomolecular structure information. Let's have a look at the compositions of this database:
+
+Visit PDB and click:
+Analyze > PDB Statistics > Experimental Method > Summary
+
+We can "scrape" data from this page with the **datapasta** package that we can install from CRAN `install.packages("datapasta")`. 
+
+Then "Addins > Paste as data.frame":
+
+```{r, echo=FALSE}
+pdb <- data.frame(
+  stringsAsFactors = FALSE,
+       check.names = FALSE,
+           Molecular.Type = c("Protein (only)",
+                              "Protein/Oligosaccharide","Protein/NA",
+                              "Nucleic acid (only)","Other","Oligosaccharide (only)",
+                              "Total"),
+         Xray = c(184731, 10716, 9341, 3216, 178, 11, 208193),
+                EM = c(25754, 4037, 7520, 347, 27, 1, 37686),
+               NMR = c(12904, 34, 288, 1599, 35, 6, 14866),
+       Integrative = c(365L, 8L, 27L, 3L, 4L, 0L, 407L),
+  Multiple.methods = c(232L, 11L, 8L, 15L, 0L, 1L, 267L),
+           Neutron = c(86L, 1L, 0L, 3L, 0L, 0L, 90L),
+             Other = c(32L, 0L, 0L, 1L, 0L, 4L, 37L),
+             Total = c(224104, 14807, 17184, 5184, 244, 23, 261546)
+       )
+```
+
+```{r}
+pdb
+```
+
+> Q1. What percentage of structures in the PDB are solved by X-Ray and Electron Microscopy.
+
+About 79.60% of structures are solved by X-Ray and about 14.41% are solved by Electron Microscopy.
+
+```{r}
+pdb$Total
+pdb$Xray
+pdb$EM
+
+pdb$Xray[7]/pdb$Total[7]
+pdb$EM[7]/pdb$Total[7]
+```
+
+> Q2. What proportion of structures in the PDB are protein? 
+
+Approximately 85.68% of the structures in the PDB are protein. 
+
+```{r}
+prot.ind<- pdb$Molecular.Type == "Protein (only)"
+pdb$Total[prot.ind]
+pdb$Total[prot.ind]/pdb$Total[7]
+```
+
+
+> Q3. Skipped!
+
+## The Mol-star viewer
+
+This viewer is embedded into many newer bioinformatics databases including the PDB and UniProt. The viewer is also accessible from its homepage: https://molstar.org/viewer/
+
+![The HIV-Pr dimer bound to a drug molecule](1HSG.png)
+
+HIV-Protease (or HIV-PR for short) is a critical HIV enzyme required for virus replication. It is an Aspartal protease, which means it uses Asp amino acid residues to cleave proteins.
+
+
+
+> Q4. Water molecules normally have 3 atoms. Why do we see just one atom per water molecule in this structure? 
+
+We see just one atom per water molecule in this structure because X-ray crystallography usually recognizes the oxygen atom of water, but the hydrogen atoms are too small to be detected in that X-ray. As a result, we just get to visibly see one atom per water molecule, being the oxygen. 
+
+> Q5. There is a critical “conserved” water molecule in the binding site. Can you identify this water molecule? What residue number does this water molecule have?
+
+The "conserved" water molecule is HOH 308, according to our HIV-1 protease structure in Mol-star. 
+
+
+> Q6. Generate and save a figure clearly showing the two distinct chains of HIV-protease along with the ligand. You might also consider showing the catalytic residues ASP 25 in each chain and the critical water (we recommend “Ball & Stick” for these side-chains). Add this figure to your Quarto document.
+
+Discussion Topic: Can you think of a way in which indinavir, or even larger ligands and substrates, could enter the binding site?
+
+I think indinavir and larger ligans can enter the binding sit when the HIV_1 protease opens up, which allows molecules to enter into it. The flexible flaps of the protease can allow the molecules to enter and then close around the ligand, which stabilizes the binding site. 
+(Figure generated down below)
+
+![Molecular surface display showing binding site/inhibitor fit](1HSG_.png)
+
+![Molecular surface display showing binding site/inhibitor fit](1HSG copy 2.png)
+
+
+## Bio3D in R
+
+The **bio3D** package is for structural mioformatics and allows us to read structural data and perform bioinformatics analysis all within R itself:
+
+```{r}
+library(bio3d)
+```
+
+
+```{r}
+hiv<- read.pdb("1hsg")
+```
+```{r}
+hiv
+```
+
+
+> Q7. How many amino acid residues are there in this pdb object?
+
+There are 198 amino acid residues in this object above. 
+
+> Q8. Name one of the two non-protein residues
+
+One of the two non-protein residues is HOH.
+
+> Q9. How many protein chains are in this structure?
+
+There are 2 protein chains in this structure. 
+
+
+
+
+```{r}
+head(hiv$atom)
+```
+```{r}
+pdbseq(hiv)
+```
+
+### Quick structure viz in R
+
+We can use the new with the **bio3d.view** package to more easily view structures 
+```{r}
+library(bio3dview)
+```
+
+```{r}
+view.pdb(hiv)
+```
+
+## Predict the dynamics of ADK
+
+```{r}
+adk <- read.pdb("6s36")
+m<- nma(adk)
+plot(m)
+```
+
+Also make a little molecular moview (trajectory) for viewing in Mol-star
+
+```{r}
+mktrj(m, file="adk_dynamics.pdb")
+```
+
+```{r}
+view.nma(m)
+```
+
