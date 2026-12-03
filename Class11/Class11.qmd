@@ -1,0 +1,430 @@
+---
+title: "Class 11: AlphaFold analysis"
+author: "Erin Khachaturian (200093651)"
+format: pdf
+editor: visual
+toc: TRUE
+---
+
+
+## Background
+
+We ran 3 AlphaFold2 predictions, 
+
+- HIV-PR_monomer
+- HIV-PR_dimer
+- My find-a-genome protein sequence
+
+Here we analyze the resulting models and make some diagnostic plots that inform on model realiability
+
+## 1. HIV-PR Monomer
+
+```{r}
+list.files(path="HIV_monomer_94b5b",
+           full.names=F,
+           pattern=".pdb")
+```
+
+
+```{r}
+list.files(path="HIV_monomer_94b5b",
+           full.names=T,
+           pattern=".pdb")
+```
+```{r}
+pdb_files <- list.files(path="HIV_monomer_94b5b",
+                        pattern="*.pdb",
+                        full.names = TRUE)
+
+# Print our PDB file names
+basename(pdb_files)
+```
+
+
+```{r}
+library(bio3d)
+
+pdbs<- pdbaln(pdb_files, fit=TRUE, exefile="msa")
+pdbs
+
+```
+### RMSD
+
+```{r}
+rd<- rmsd(pdbs, fit=T)
+range(rd)
+```
+
+```{r}
+library(pheatmap)
+
+colnames(rd) <- paste0("m",1:5)
+rownames(rd) <- paste0("m",1:5)
+pheatmap(rd)
+```
+
+
+### RMSF
+Calculate RMSF - how far apart each amino acid is across all 5 AlphaFold models
+```{r}
+rf<- rmsf(pdbs$xyz)
+plot.bio3d(rf)
+```
+### Residue Conservation
+
+Read the AF MSA
+
+```{r}
+aln_file<- list.files(path="HIV_monomer_94b5b",
+                      pattern=".a3m$",
+                      full.names=TRUE)
+#aln_file
+
+aln<- read.fasta(aln_file[1], to.upper=TRUE)
+```
+
+We can stire residue conservation in the alignment with the conserv() function.
+
+```{r}
+sim<- conserv(aln)
+```
+
+Plot this conservation result
+
+```{r}
+plot(sim, type="h")
+```
+
+```{r}
+con<- consensus(aln, cutoff = 0.9)
+con$seq
+```
+For a final visualization of these functionally important sites we can map this conservation score to the Occupancy column of a PDB file for viewing in molecular viewer programs such as Mol*, PyMol, VMD, chimera etc.
+
+
+```{r}
+m1.pdb<- read.pdb(pdb_files[1])
+occ<- vec2resno(sim[1:99], m1.pdb$atom$resno)
+write.pdb(m1.pdb, o=occ, file="m1_conserv.pdb")
+```
+
+![HIV-PR Monomer](M1_CONSERV.PDB.png)
+
+### AF scores (pLDDT and PAE score plots)
+
+The pLDDT scores are stored in the PDB models "B-factor" col and in a separate JSON format file in the results directory. We can use either:
+
+```{r}
+plotb3(pdbs$b[1,], typ="l", lwd=2)
+points(pdbs$b[2,], typ="l", col="red")
+points(pdbs$b[3,], typ="l", col="blue")
+points(pdbs$b[4,], typ="l", col="darkgreen")
+points(pdbs$b[5,], typ="l", col="orange")
+abline(v=100, col="gray")
+
+#plot(m1.pdb$atom$b[m1.pdb$calpha], type="h")
+```
+
+
+```{r}
+library(jsonlite)
+library(bio3d)
+
+pae1 <- fromJSON(
+  "HIV_monomer_94b5b/HIV_monomer_94b5b_predicted_aligned_error_v1.json"
+)
+
+plot.dmat(
+  as.matrix(pae1$predicted_aligned_error),
+  xlab = "Residue Position (i)",
+  ylab = "Residue Position (j)",
+  grid.col = "black",
+  zlim = c(0, 30)
+)
+```
+
+
+## 2. HIV-PR Dimer
+
+
+```{r}
+list.files(path="HIV_dimer_23119",
+                       full.names=F,
+                       pattern=".pdb")
+```
+
+```{r}
+list.files(path="HIV_dimer_23119",
+                       full.names=T,
+                       pattern=".pdb")
+```
+```{r}
+pdb_files2 <- list.files(path="HIV_dimer_23119",
+                        pattern="*.pdb",
+                        full.names = TRUE)
+
+basename(pdb_files)
+```
+```{r}
+library(bio3d)
+
+pdbs2<- pdbaln(pdb_files2, fit=TRUE, exefile="msa")
+pdbs2
+```
+
+
+### RMSD
+
+```{r}
+rd2<- rmsd(pdbs2, fit=T)
+range(rd2)
+```
+
+```{r}
+library(pheatmap)
+
+colnames(rd2) <- paste0("m",1:5)
+rownames(rd2) <- paste0("m",1:5)
+pheatmap(rd2)
+```
+
+
+### RMSF
+Calculate RNSF - how far apart each amino acid is across all 5 AlphaFold models
+```{r}
+rf2<- rmsf(pdbs2$xyz)
+plot.bio3d(rf2)
+```
+
+```{r}
+library(bio3d)
+list.files("HIV_dimer_23119")
+```
+
+```{r}
+library(bio3d)
+library(jsonlite)
+pae5<- fromJSON("HIV_dimer_23119/HIV_dimer_23119_predicted_aligned_error_v1.json")
+```
+
+```{r}
+names(pae5)
+```
+
+
+### Residue Conservation
+
+Read the AF MSA
+
+```{r}
+aln_file2<- list.files(path="HIV_dimer_23119",
+                      pattern=".a3m$",
+                      full.names=TRUE)
+#aln_file2
+
+aln2<- read.fasta(aln_file2[1], to.upper=TRUE)
+```
+
+
+```{r}
+sim2<- conserv(aln2)
+```
+
+```{r}
+plot(sim2, type="h")
+```
+
+```{r}
+con2<- consensus(aln2, cutoff=0.9)
+con2$seq
+```
+```{r}
+d1.pdb<- read.pdb(pdb_files2[1])
+occ2<- vec2resno(rep(sim2[1:99], 2), d1.pdb$atom$resno)
+write.pdb(d1.pdb, o=occ2, file="d1_conserv.pdb")
+
+```
+
+![HIV-PR Dimer](D1_CONSERV.PDB.png)
+
+
+### AF scores (pLDDT and PAE score plots)
+
+```{r}
+plotb3(pdbs2$b[1,], typ="l", lwd=2)
+points(pdbs2$b[2,], typ="l", col="red")
+points(pdbs2$b[3,], typ="l", col="blue")
+points(pdbs2$b[4,], typ="l", col="darkgreen")
+points(pdbs2$b[5,], typ="l", col="orange")
+abline(v=100, col="gray")
+
+```
+
+```{r}
+plot.dmat(as.matrix(pae5$predicted_aligned_error),
+          xlab="Residue Position (i)",
+          ylab="Residue Positioin (j)",
+          grid.col="black",
+          zlim=c(0, 30))
+```
+
+
+## 3. My Find-A-Gene Sequence
+
+### RBP4 Monomer
+
+```{r}
+list.files(path="RBP4_monomer_01e48",
+           full.names=FALSE,
+           pattern="\\.pdb$")
+```
+
+
+```{r}
+pdb_files3<- list.files(path="RBP4_monomer_01e48",
+           pattern="\\.pdb$",
+           full.names=TRUE)
+
+basename(pdb_files3)
+```
+
+```{r}
+library(bio3d)
+
+pdbs3<- pdbaln(pdb_files3, fit=TRUE, exefile="msa")
+pdbs3
+```
+
+### RMSD
+
+```{r}
+rd3<- rmsd(pdbs3, fit=T)
+range(rd3)
+```
+
+```{r}
+library(pheatmap)
+
+colnames(rd3) <- paste0("m", 1:5)
+rownames(rd3) <- paste0("m", 1:5)
+pheatmap(rd3) 
+```
+
+### RMSF
+
+```{r}
+rf3<- rmsf(pdbs3$xyz)
+plot.bio3d(rf3)
+```
+
+### Residue Conservation
+
+```{r}
+aln_file3<- list.files(path="RBP4_monomer_01e48",
+                      pattern=".a3m$",
+                      full.names=TRUE)
+#aln_file3
+
+aln3<- read.fasta(aln_file3[1], to.upper=TRUE)
+```
+
+```{r}
+sim3<- conserv(aln3)
+```
+
+```{r}
+plot(sim3, type="h")
+```
+
+```{r}
+con3<- consensus(aln3, cutoff=0.6)
+con3$seq
+
+```
+
+
+```{r}
+library(bio3d)
+
+m3.pdb <- read.pdb(pdb_files3[1])
+
+sim3_pdb <- sim3[aln3$ali[1, ] != "-"]
+
+occ3_atoms <- vec2resno(
+  sim3_pdb,
+  m3.pdb$atom$resno
+)
+
+write.pdb(
+  m3.pdb,
+  o = occ3_atoms,
+  file = "RBP4_monomer_conserv.pdb"
+)
+```
+
+![RBP4 Monomer](RBP4_MONOMER_CONSERV.PDB.png)
+
+
+### AF Scores
+
+```{r}
+plotb3(pdbs3$b[1,], typ="l", lwd=2)
+points(pdbs3$b[2,], typ="l", col="red")
+points(pdbs3$b[3,], typ="l", col="blue")
+points(pdbs3$b[4,], typ="l", col="darkgreen")
+points(pdbs3$b[5,], typ="l", col="orange")
+abline(v=100, col="gray")
+```
+
+```{r}
+library(jsonlite)
+library(bio3d)
+
+pae3 <- fromJSON(
+  "RBP4_monomer_01e48/RBP4_monomer_01e48_predicted_aligned_error_v1.json"
+)
+
+plot.dmat(
+  as.matrix(pae3$predicted_aligned_error),
+  xlab="Residue Position (i)",
+  ylab="Residue Position (j)",
+  grid.col="black",
+  zlim=c(0,30)
+)
+```
+
+
+```{r}
+dim(aln3$ali)
+aln3$ali[1:3, 1:30]
+range(sim3)
+```
+
+```{r}
+aln3$ali[1, 1:30]
+```
+
+```{r}
+pdbseq(m3.pdb)
+```
+
+```{r}
+ncol(aln3$ali)
+```
+
+```{r}
+nchar(gsub("-", "", aln3$ali[1, ] |> paste(collapse = "")))
+```
+
+```{r}
+identical(
+  paste(aln3$ali[1, aln3$ali[1, ] != "-"], collapse = ""),
+  paste(pdbseq(m3.pdb), collapse = "")
+)
+```
+
+```{r}
+sim3_pdb <- sim3[aln3$ali[1, ] != "-"]
+length(sim3_pdb)
+```
+
