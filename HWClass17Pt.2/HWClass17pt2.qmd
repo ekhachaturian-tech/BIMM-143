@@ -1,7 +1,8 @@
 ---
 title: "HW Class 17 Pt.2"
 author: "Erin Khachaturian (200093651)"
-format: pdf
+format: html
+embed-resources: true
 editor: visual
 toc: TRUE
 ---
