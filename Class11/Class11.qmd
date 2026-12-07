@@ -1,7 +1,8 @@
 ---
 title: "Class 11: AlphaFold analysis"
 author: "Erin Khachaturian (200093651)"
-format: pdf
+format: html
+embed-resources: true
 editor: visual
 toc: TRUE
 ---
