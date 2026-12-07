@@ -1,7 +1,8 @@
 ---
-title: "Class13: RNA Seq Analysis with DESeq2"
+title: "Class12: RNA Seq Analysis with DESeq2"
 author: "Erin Khachaturian (200093651)"
-format: pdf
+format: html
+embed-resources: true
 editor: visual
 toc: TRUE
 ---
