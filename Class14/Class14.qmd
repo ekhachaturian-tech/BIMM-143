@@ -1,7 +1,8 @@
 ---
 title: "Class 14: Pathway Analysis from RNA-Seq Results"
 author: "Erin Khachaturian (200093651)"
-format: pdf
+format: html
+embed-resources: true
 editor: visual
 toc: TRUE
 ---
