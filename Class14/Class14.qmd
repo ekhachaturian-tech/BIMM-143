@@ -1,5 +1,5 @@
 ---
-title: "Class 14: Pathway Analysis from RNA-Seq Results"
+title: "Class 13: Pathway Analysis from RNA-Seq Results"
 author: "Erin Khachaturian (200093651)"
 format: html
 embed-resources: true
